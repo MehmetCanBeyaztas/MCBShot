@@ -52,6 +52,27 @@ print("history entries:", len(entries), entries[0].width, "x", entries[0].height
 print("editor opened:", list(a._editors))
 print("notifications:", [(t[:40], img) for t, img in notes])
 for w in list(a._editors.values()): w.close()
+
+# Seçim ekranındaki "Metni kopyala": sonuç panoya gitmeli ve bildirim hatasız çıkmalı
+from PySide6.QtGui import QFont, QPainter
+from mcbshot import export
+copied = []
+export.copy_text = copied.append   # kullanıcının panosuna dokunma
+timg = QImage(700, 140, QImage.Format.Format_RGB32); timg.fill(QColor("white"))
+p = QPainter(timg); f = QFont("Segoe UI"); f.setPixelSize(40); p.setFont(f); p.setPen(QColor("black"))
+p.drawText(20, 90, "Merhaba OCR 2026"); p.end()
+errors = []
+sys.excepthook = lambda *e: errors.append(e[1])
+notes.clear()
+a._run_ocr(timg, "")
+t = time.time()
+while not notes and not errors and time.time() - t < 15:
+    pump(0.05)
+sys.excepthook = sys.__excepthook__
+assert not errors, errors
+assert copied and "2026" in copied[0], copied
+assert notes and copied[0].strip() in notes[0][0], notes
+print("ocr copy ok:", copied)
 pump(0.3)
 a.show_gallery(); pump(0.3); print("gallery items:", a._gallery.list.count()); a._gallery.close()
 a.quit(); pump(0.2)

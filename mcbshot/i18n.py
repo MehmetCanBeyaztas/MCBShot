@@ -37,7 +37,7 @@ def language() -> str:
     return _lang
 
 
-def tr(text: str, **values) -> str:
+def tr(text: str, /, **values) -> str:   # '/': metinde {text} yer tutucusu da kullanılabilsin
     if _lang == "en":
         text = EN.get(text, text)
     return text.format(**values) if values else text

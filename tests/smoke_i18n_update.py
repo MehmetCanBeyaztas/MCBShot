@@ -51,6 +51,24 @@ assert not missing, "İngilizcesi olmayan metinler:\n" + "\n".join(f"  {f}: {t!r
 assert not mismatched, "Yer tutucuları farklı:\n" + "\n".join(f"  {f}: {t!r}" for f, t in mismatched)
 assert count > 150, count
 
+# Koddaki her tr("...", ad=...) çağrısı gerçekten çalışmalı: adlar yer tutucularla aynı, çakışma yok
+calls = 0
+for folder, _, files in os.walk(os.path.join(ROOT, "mcbshot")):
+    for name in files:
+        if not name.endswith(".py") or name == "i18n.py":
+            continue
+        for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding="utf-8-sig").read())):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "tr" and node.keywords:
+                text = node.args[0].value
+                values = {k.arg: "X" for k in node.keywords}
+                assert fields(text) == sorted(values), (name, text, sorted(values))
+                for lang in ("tr", "en"):
+                    i18n.set_language(lang)
+                    assert "X" in tr(text, **values), (name, text)
+                calls += 1
+print("tr() calls with values:", calls)
+assert calls > 20, calls
+
 i18n.set_language("en")
 assert tr("Kaydedildi: {name}", name="a.png") == "Saved: a.png"
 assert tr("%{value}", value=90) == "90%"
